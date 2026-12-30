@@ -1,2 +1,34 @@
-# Clash runner isolated validation
-One-off test branch, no changes to master. Public workflow publishes only aggregate health statistics; no node configuration or credentials are uploaded.
+# Clash Node Pool · 实测分支
+
+本分支用于 GitHub Actions 公网节点验证，不修改旧仓库 master。
+
+## 在线订阅
+
+| 类型 | 状态 |
+|---|---|
+| Clash / Mihomo 全量配置 | 尚未发布：等待部署用户可控制、从国内实测可访问的 HTTPS 订阅服务 |
+| Proxy Provider | 同上 |
+| [最新检测结果](https://github.com/jusk9527/server_script/actions/runs/52782380941) | 2026-12-30 23:37 北京时间，116 个节点通过 |
+
+此处尚无可导入客户端的真实订阅 URL。GitHub Actions 的匿名报告不是订阅，且不能保证 GitHub Raw 在中国大陆可达。
+
+## 首次公网验收
+
+273 条原始记录 → 31 条静态剔除 → 242 条逐节点检测 → 116 条通过（126 条失败）。中位延迟 497ms，检测阶段约 33 秒。每个合格节点连续三次独立 HTTPS 请求须证书验证成功、返回 204 和空响应、延迟不超过 2 秒。
+
+## 本地使用
+
+```bash
+python3 -m pip install -r requirements.txt
+python3 -m unittest discover -s tests -v
+python3 pipeline.py --core /path/to/mihomo --output out --workers 24
+```
+
+仅在隔离网络运行。成功后生成 `out/clash.yaml`（Clash/Mihomo 本地配置）、`out/provider.yaml`（代理提供者）、`out/health.json`（匿名检测统计）。本地导入前先审阅配置。公开测试流水线仅上传匿名统计，不上传第三方节点凭据；不能证明节点在中国大陆的连通性。
+
+## 下一步：实际发布
+
+- 发布端使用用户控制的、具有 HTTPS 和访问控制的国内可达服务，不依赖客户端直接连接 GitHub。
+- 仅发布完成清洗和检测且有权使用的配置；每次成功后原子更新文件，失败不覆盖上一份有效配置。
+- 用国内实际连接检查订阅返回 200、可解析且客户端可导入，然后把已验证的订阅 URL 写入本节。
+- 本分支仅为 push 触发测试；每小时 cron 需位于专用仓库的默认分支，或另行授权旧仓库默认分支上的调度入口。
