@@ -1,0 +1,19 @@
+# Publicly advertised subscription files. Personal trial only; public redistribution requires separate review.
+sources:
+  - {id: haiwanai, url: "https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.yaml", enabled: true}
+  - {id: jifeng250, url: "https://raw.githubusercontent.com/jifeng250/free-nodes/main/clash.yaml", enabled: true}
+  - {id: kooker, url: "https://raw.githubusercontent.com/kooker/FreeSubsCheck/main/mihomo.yaml", enabled: true}
+  - {id: zhulinghuanyu, url: "https://raw.githubusercontent.com/zhulinghuanyu/dingyue/main/clash.yaml", enabled: true}
+# Discovery registry: pending URL and redistribution review, not automatically enabled.
+candidates:
+  - Pawdroid/Free-servers
+  - ermaozi/get_subscribe
+  - yy1588133/proxy-pool
+  - zhuhaiuk/free-nodes
+  - snakem982/proxypool
+  - ripaojiedian/freenode
+  - Barabama/FreeNodes
+  - nodesradar/nodesradar-en
+  - looomix/Node-Configs
+  - 735754647/Free-Nodes
+  - shuxuexiaoli/airport-subscriptions
