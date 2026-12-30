@@ -27,6 +27,10 @@ jobs:
         run: |
           python -m unittest discover -s tests -v
           PYTHONPATH=. python tests/https_core_test.py ./bin/mihomo
+      - name: Validate public reference profile syntax
+        run: |
+          mkdir -p /tmp/reference-profile
+          bin/mihomo -d /tmp/reference-profile -f subscriptions/upstream-provider.yaml -t
       - name: Test private subscription publishing
         run: |
           cd subscription-deploy

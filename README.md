@@ -26,6 +26,13 @@ python3 pipeline.py --core /path/to/mihomo --output out --workers 24
 
 仅在隔离网络运行。成功后生成 `out/clash.yaml`（Clash/Mihomo 本地配置）、`out/provider.yaml`（代理提供者）、`out/health.json`（匿名检测统计）。本地导入前先审阅配置。公开测试流水线仅上传匿名统计，不上传第三方节点凭据；不能证明节点在中国大陆的连通性。
 
+## 免域名公开入口（上游引用测试版）
+
+- CDN：`https://cdn.jsdelivr.net/gh/jusk9527/server_script@clash-runner-test/subscriptions/upstream-provider.yaml`
+- Raw：`https://raw.githubusercontent.com/jusk9527/server_script/clash-runner-test/subscriptions/upstream-provider.yaml`
+
+这是本仓库生成的上游引用配置，只引用两个作者公开提供的 YAML CDN 链接；不复制节点账号、密码，不等于 Runner 的 116 节点验收结果。客户端自行更新和健康检查，默认 REJECT，用户审阅后才主动选择测试节点。不能保证未来上游内容、节点安全性或中国大陆可达性。不用于敏感流量。
+
 ## 在线订阅发布功能
 
 已加入可部署的 [EdgeOne Makers HTTPS 订阅服务](subscription-deploy/README.md) 和 Runner 发布/回读校验，未配置发布服务或密钥时不会公开上传节点。当前尚未上线，不应把 URL 模板视为真实订阅。
