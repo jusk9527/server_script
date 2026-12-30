@@ -26,6 +26,12 @@ python3 pipeline.py --core /path/to/mihomo --output out --workers 24
 
 仅在隔离网络运行。成功后生成 `out/clash.yaml`（Clash/Mihomo 本地配置）、`out/provider.yaml`（代理提供者）、`out/health.json`（匿名检测统计）。本地导入前先审阅配置。公开测试流水线仅上传匿名统计，不上传第三方节点凭据；不能证明节点在中国大陆的连通性。
 
+## 在线订阅发布功能
+
+已加入可部署的 [EdgeOne Makers HTTPS 订阅服务](subscription-deploy/README.md) 和 Runner 发布/回读校验，未配置发布服务或密钥时不会公开上传节点。当前尚未上线，不应把 URL 模板视为真实订阅。
+
+上游作者提供的国内访问候选（不是本项目清洗结果）：[Clash YAML](https://cdn.jsdelivr.net/gh/haiwanai/free-nodes@main/sub.yaml)，见 [上游说明](https://github.com/haiwanai/free-nodes#订阅地址)。国内连通性待实测。
+
 ## 下一步：实际发布
 
 - 发布端使用用户控制的、具有 HTTPS 和访问控制的国内可达服务，不依赖客户端直接连接 GitHub。

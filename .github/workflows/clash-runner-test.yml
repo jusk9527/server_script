@@ -27,9 +27,21 @@ jobs:
         run: |
           python -m unittest discover -s tests -v
           PYTHONPATH=. python tests/https_core_test.py ./bin/mihomo
+      - name: Test private subscription publishing
+        run: |
+          cd subscription-deploy
+          npm test
+          python3 -m unittest discover -s tests -v
       - name: Real per-node HTTPS validation (no credentials in logs)
         id: real
         run: python pipeline.py --core ./bin/mihomo --output out --workers 24
+      - name: Publish to authorized private subscription endpoint
+        if: steps.real.outcome == 'success' && vars.SUBSCRIPTION_PUBLISH_ENABLED == 'true'
+        env:
+          SUB_ENDPOINT: ${{ secrets.SUB_ENDPOINT }}
+          SUB_WRITE_TOKEN: ${{ secrets.SUB_WRITE_TOKEN }}
+          SUB_READ_TOKEN: ${{ secrets.SUB_READ_TOKEN }}
+        run: python3 subscription-deploy/publish.py out
       - name: Show aggregate health statistics
         if: always()
         run: |
