@@ -43,7 +43,14 @@ jobs:
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python discover_sources.py --output out/discovery.json --max-repos 15
+        run: |
+          python discover_sources.py --output out/discovery.json --max-repos 40 --per-query 60 --max-files 3
+          python - <<'PY'
+          import json
+          d = json.load(open('out/discovery.json'))
+          files = [{'repo': r['repo'], 'path': f['path'], 'static_unique': f['static_unique'], 'raw_nodes': f['raw_nodes'], 'already_enabled': f['already_enabled']} for r in d['repositories'] if r.get('inspected_this_run') for f in r.get('files', [])]
+          print(json.dumps(sorted(files, key=lambda f: f['static_unique'], reverse=True), ensure_ascii=False))
+          PY
       - name: Real per-node HTTPS validation (no credentials in logs)
         id: real
         run: python pipeline.py --core ./bin/mihomo --output out --workers 24
@@ -59,11 +66,13 @@ jobs:
         run: |
           if test -f out/health.json; then cat out/health.json; fi
           rm -f out/clash.yaml out/provider.yaml
-      - name: Upload only anonymous health report
+      - name: Upload anonymous health and source discovery report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: anonymous-health-report
-          path: out/health.json
+          path: |
+            out/health.json
+            out/discovery.json
           if-no-files-found: warn
           retention-days: 1

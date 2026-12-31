@@ -11,6 +11,10 @@ sources:
   - {id: ermaozi, url: "https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/clash.yml", enabled: true}
   - {id: v2raydog, url: "https://raw.githubusercontent.com/v2raydog-node/free-nodes/main/clash.yaml", enabled: true}
   - {id: ts-sf, url: "https://raw.githubusercontent.com/ts-sf/fly/main/clash", enabled: true}
+  - {id: bestclash, url: "https://raw.githubusercontent.com/PuddinCat/BestClash/main/proxies.yaml", enabled: true}
+  - {id: shaoyouvip, url: "https://raw.githubusercontent.com/shaoyouvip/free/main/all.yaml", enabled: true}
+  - {id: yy1588133, url: "https://raw.githubusercontent.com/yy1588133/proxy-pool/main/clash.yaml", enabled: true}
+  - {id: anaer, url: "https://raw.githubusercontent.com/anaer/Sub/main/clash.yaml", enabled: true}
 # Discovery registry: pending URL and redistribution review, not automatically enabled.
 candidates:
   - Pawdroid/Free-servers
