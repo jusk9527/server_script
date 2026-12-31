@@ -5,10 +5,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: clash-runner-test
+  cancel-in-progress: false
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,6 +39,11 @@ jobs:
           cd subscription-deploy
           npm test
           python3 -m unittest discover -s tests -v
+      - name: Discover more publicly advertised sources (review only)
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python discover_sources.py --output out/discovery.json --max-repos 15
       - name: Real per-node HTTPS validation (no credentials in logs)
         id: real
         run: python pipeline.py --core ./bin/mihomo --output out --workers 24

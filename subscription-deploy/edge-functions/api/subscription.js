@@ -1,5 +1,5 @@
 const MAX_BYTES = 900000;
-const MAX_AGE = 3 * 3600000;
+const MAX_AGE = 26 * 3600000;
 const HEADERS = {"Cache-Control":"private, no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff"};
 function reply(status, body, type="text/plain; charset=utf-8", extra={}) {
   return new Response(body,{status,headers:{...HEADERS,"Content-Type":type,...extra}});

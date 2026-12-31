@@ -11,7 +11,7 @@
 - `SUB_WRITE_TOKEN`：与托管端写入密钥一致
 - `SUB_READ_TOKEN`：与托管端读取密钥一致
 
-确认目标和数据使用权限后再在 Variables 添加 `SUBSCRIPTION_PUBLISH_ENABLED=true`。下一次成功的 Runner 验证将上传并逐字节下载校验两个 YAML 文件，失败不会覆盖有效配置；超过 3 小时未更新则拒绝提供旧配置。此隔离分支通过 push 触发测试；要每小时运行需将调度放在专用仓库默认分支或经授权配置独立调度。
+确认目标和数据使用权限后再在 Variables 添加 `SUBSCRIPTION_PUBLISH_ENABLED=true`。下一次成功的 Runner 验证将上传并逐字节下载校验两个 YAML 文件，失败不会覆盖有效配置；超过 26 小时未更新则拒绝提供旧配置。此隔离分支通过 push 触发测试；要每天运行需将调度放在专用仓库默认分支或经授权配置独立调度。
 
 ## 3. 导入 Clash
 下列仅为格式占位示例，不是真实可访问链接。把 DOMAIN、TOKEN 替换成自己的 HTTPS 域名和读取密钥。

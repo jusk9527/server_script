@@ -43,10 +43,28 @@ proxy-providers:
       timeout: 4500
       lazy: false
       expected-status: 204
+  peasoft-public:
+    type: http
+    url: https://cdn.jsdelivr.net/gh/peasoft/NoMoreWalls@master/snippets/nodes.meta.yml
+    path: ./proxy_providers/peasoft-public.yaml
+    interval: 3600
+    proxy: DIRECT
+    size-limit: 2097152
+    exclude-type: "http|socks5|direct|reject|dns|wireguard"
+    override:
+      additional-prefix: "[peasoft] "
+      skip-cert-verify: false
+    health-check:
+      enable: true
+      url: https://cp.cloudflare.com/generate_204
+      interval: 300
+      timeout: 4500
+      lazy: false
+      expected-status: 204
 proxy-groups:
   - name: "Public test nodes"
     type: url-test
-    use: [haiwanai-public, jifeng250-public]
+    use: [haiwanai-public, jifeng250-public, peasoft-public]
     url: https://cp.cloudflare.com/generate_204
     interval: 300
     timeout: 4500

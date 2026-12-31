@@ -4,6 +4,13 @@ sources:
   - {id: jifeng250, url: "https://raw.githubusercontent.com/jifeng250/free-nodes/main/clash.yaml", enabled: true}
   - {id: kooker, url: "https://raw.githubusercontent.com/kooker/FreeSubsCheck/main/mihomo.yaml", enabled: true}
   - {id: zhulinghuanyu, url: "https://raw.githubusercontent.com/zhulinghuanyu/dingyue/main/clash.yaml", enabled: true}
+  - {id: zhuhaiuk, url: "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/clash_config.yaml", enabled: true}
+  - {id: barabama, url: "https://raw.githubusercontent.com/Barabama/FreeNodes/main/nodes/merged.yaml", enabled: true}
+  - {id: peasoft, url: "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/snippets/nodes.meta.yml", enabled: true}
+  - {id: snakem982, url: "https://raw.githubusercontent.com/snakem982/proxypool/main/source/clash-meta-2.yaml", enabled: true}
+  - {id: ermaozi, url: "https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/clash.yml", enabled: true}
+  - {id: v2raydog, url: "https://raw.githubusercontent.com/v2raydog-node/free-nodes/main/clash.yaml", enabled: true}
+  - {id: ts-sf, url: "https://raw.githubusercontent.com/ts-sf/fly/main/clash", enabled: true}
 # Discovery registry: pending URL and redistribution review, not automatically enabled.
 candidates:
   - Pawdroid/Free-servers
