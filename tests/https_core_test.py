@@ -23,7 +23,7 @@ class Tunnel(socketserver.StreamRequestHandler):
             self.wfile.flush()
             clients=[self.connection,s]
             while True:
-                rs,_,_=select.select(clients,[],[],3)
+                rs,_,_=select.select(clients,[],[],8)
                 if not rs:return
                 for ready in rs:
                     data=ready.recv(65536)
@@ -59,7 +59,8 @@ def run(core):
         node('bad-status',good,403,.03)
         node('bad-cert',wrong,204,.03)
         node('too-slow',good,204,1.2)
-        with socket.socket() as dead:dead.bind(('127.0.0.1',0));p=dead.getsockname()[1]
+        # Keep an unavailable port reserved so the verifier cannot reuse it as a listener.
+        dead=socket.socket();dead.bind(('127.0.0.1',0));p=dead.getsockname()[1]
         nodes.append({'name':'closed-port','type':'http','server':'127.0.0.1','port':p})
         old=os.environ.get('SSL_CERT_FILE');os.environ['SSL_CERT_FILE']=str(ca)
         try:
@@ -67,13 +68,28 @@ def run(core):
             passed,stats,failed=results
             print('Actual TLS fixture:', {'passed':[n['name'] for n in passed],'failed':failed,**stats})
             assert [n['name'] for n in passed]==['good'] and failed==4,results
-            assert stats['failure_reasons'].get('SSLCertVerificationError')==1
-            assert stats['failure_reasons'].get('unexpected_http_status_or_body')==1
-            assert stats['failure_reasons'].get('latency_limit')==1
+            def assert_rejections(report):
+                reasons=dict(report['failure_reasons'])
+                for reason in ('SSLCertVerificationError','unexpected_http_status_or_body','latency_limit'):
+                    assert reasons.pop(reason,0)==1,report
+                # A closed upstream can surface as a timeout, refused connection, or EOF.
+                # Require exactly one network failure; never treat these as successful probes.
+                network_errors={'TimeoutError','OSError','ConnectionRefusedError','ConnectionResetError','ConnectionAbortedError','BrokenPipeError','RemoteDisconnected','SSLEOFError','BadStatusLine'}
+                assert sum(reasons.values())==1 and set(reasons)<=network_errors,report
+            assert_rejections(stats)
             batch_good,batch_stats,batch_failed=check_batched(core,nodes,work,5,2200,750,['https://probe.test/generate_204']*3,batch_size=3)
             assert [n['name'] for n in batch_good]==['good'] and batch_failed==4
-            assert batch_stats['failure_reasons']==stats['failure_reasons']
+            print('Batched TLS fixture:', {'passed':[n['name'] for n in batch_good],'failed':batch_failed,**batch_stats})
+            assert_rejections(batch_stats)
             assert batch_stats['median_ms'] is not None and batch_stats['max_ms']<=750
+            # Production acceptance boundary: a 2.4s HTTPS response qualifies, a 5.6s response does not.
+            node('within-5s',good,204,2.4)
+            node('beyond-5s',good,204,5.6)
+            limit_good,limit_stats,limit_failed=check(core,nodes[-2:],work,2,5200,5000,['https://probe.test/generate_204']*3)
+            print('5000ms TLS fixture:', {'passed':[n['name'] for n in limit_good],'failed':limit_failed,**limit_stats})
+            assert [n['name'] for n in limit_good]==['within-5s'] and limit_failed==1,limit_stats
+            assert 2000<limit_stats['max_ms']<=5000,limit_stats
+            assert sum(limit_stats['failure_reasons'].values())==1 and set(limit_stats['failure_reasons'])<= {'TimeoutError','latency_limit'},limit_stats
             out=work/'output';out.mkdir();export_verified(core,passed,work,out)
             for name in ('clash.yaml','provider.yaml'):
                 cfg=yaml.safe_load((out/name).read_text())
@@ -83,5 +99,6 @@ def run(core):
         finally:
             if old is None:os.environ.pop('SSL_CERT_FILE',None)
             else:os.environ['SSL_CERT_FILE']=old
+            dead.close()
             for s in servers:s.shutdown();s.server_close()
 if __name__=='__main__':run(sys.argv[1] if len(sys.argv)>1 else 'mihomo')
