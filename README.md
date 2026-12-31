@@ -13,6 +13,6 @@
 
 - 每天北京时间 08:17 更新一次。
 - 数量目标：去重候选 5,000 个，合格节点不少于 1,000 个；不足仅告警，不拦截合格节点更新。
-- 最近完成：2026-12-31 09:59，实测 1,571 个，合格 502 个（低于数量目标）。
+- 最近完成：2026-12-31 14:41，实测 1,882 个，合格 284 个（低于数量目标）。
 
-[检测结果](https://github.com/jusk9527/server_script/actions/runs/52882279747) · [最新流水线](https://github.com/jusk9527/server_script/actions?query=branch%3Aclash-runner-test)
+[检测结果](https://github.com/jusk9527/server_script/actions/runs/52916941276) · [最新流水线](https://github.com/jusk9527/server_script/actions?query=branch%3Aclash-runner-test)
