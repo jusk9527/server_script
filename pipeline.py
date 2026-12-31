@@ -67,14 +67,20 @@ def collect(sources):
     with cf.ThreadPoolExecutor(max_workers=8) as e:
         for ident,items,error in e.map(read,[s for s in sources if s.get('enabled') is True]):
             r={'raw':len(items),'valid':0,'new_unique':0,'duplicate':0,'rejected':{},'error':error}
-            rr=collections.Counter()
+            rr=collections.Counter();unknown=collections.Counter()
+            # Only explicit schema-key labels are reported, never arbitrary source values or key text.
+            diagnostic_keys={'tfo','mptcp','xhttp-opts','ech-opts','alter-id','realityOpts','server-name','tls-opts','udp-over-tcp-version','fast-open','multiplex','tag','group','id','delay','latency','speed','country','region','source','remark','remarks','test-url','hy2-opts','fingerprint'}
             for p in items:
                 x,err=normalize(p)
-                if err: rr[err]+=1;counts[err]+=1;continue
+                if err:
+                    rr[err]+=1;counts[err]+=1
+                    if err=='unsupported_or_unsafe_field' and isinstance(p,dict):
+                        for k in set(p)-ALLOWED:unknown[k if k in diagnostic_keys else 'other_unknown_field']+=1
+                    continue
                 r['valid']+=1
                 if x['name'] in nodes:r['duplicate']+=1;continue
                 nodes[x['name']]=x;r['new_unique']+=1
-            r['rejected']=dict(rr);report[ident]=r
+            r['rejected']=dict(rr);r['unsupported_field_counts']=dict(unknown);report[ident]=r
     return list(nodes.values()),report,dict(counts)
 def dns_public(n):
     try:
@@ -102,7 +108,7 @@ def valid_batches(core,nodes,work):
 def get_json(url,secret,timeout=4):
     req=urllib.request.Request(url,headers={'Authorization':'Bearer '+secret})
     with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req,timeout=timeout) as f:return json.load(f)
-def check(core,nodes,work,workers,timeout,max_delay,urls):
+def check(core,nodes,work,workers,timeout,max_delay,urls,collect_details=False):
     if not nodes:return [],{},0
     # One local HTTP listener per outbound, no group switching and no DIRECT fallback.
     # Verify status independently: some core delay API versions report latency even on non-204.
@@ -168,11 +174,29 @@ def check(core,nodes,work,workers,timeout,max_delay,urls):
                 if ds:passed.append((statistics.median(ds),n));latencies.extend(ds)
                 else:failures[err]+=1
         passed.sort(key=lambda x:x[0])
-        return [n for _,n in passed],{'median_ms':statistics.median(latencies) if latencies else None,'max_ms':max(latencies) if latencies else None,'failure_reasons':dict(failures)},len(nodes)-len(passed)
+        stats={'median_ms':statistics.median(latencies) if latencies else None,'max_ms':max(latencies) if latencies else None,'failure_reasons':dict(failures)}
+        if collect_details:
+            stats['_latencies']=latencies
+            stats['_node_medians']=[d for d,_ in passed]
+        return [n for _,n in passed],stats,len(nodes)-len(passed)
     finally:
         proc.terminate()
         try:proc.wait(timeout=5)
         except subprocess.TimeoutExpired:proc.kill();proc.wait()
+def check_batched(core,nodes,work,workers,timeout,max_delay,urls,batch_size=512):
+    """Use bounded batches to avoid thousands of simultaneous local listeners."""
+    if batch_size<1 or batch_size>1024:raise ValueError('invalid batch size')
+    latencies=[];passed=[];failures=collections.Counter();failed=0
+    total=(len(nodes)+batch_size-1)//batch_size
+    for i in range(0,len(nodes),batch_size):
+        batch=nodes[i:i+batch_size]
+        good,stats,bad=check(core,batch,work,workers,timeout,max_delay,urls,collect_details=True)
+        passed.extend(zip(stats['_node_medians'],good));latencies.extend(stats['_latencies'])
+        failures.update(stats['failure_reasons']);failed+=bad
+        print(f'Batch {i//batch_size+1}/{total}: tested={len(batch)} passed={len(good)} cumulative_passed={len(passed)}',flush=True)
+    passed.sort(key=lambda x:x[0])
+    return [n for _,n in passed],{'median_ms':statistics.median(latencies) if latencies else None,'max_ms':max(latencies) if latencies else None,'failure_reasons':dict(failures)},failed
+
 def export_verified(core,good,work,out):
     if not good:raise ValueError('empty verified node set')
     names=[n['name'] for n in good]
@@ -187,8 +211,10 @@ def main():
     ap.add_argument('--sources',default='sources.yaml');ap.add_argument('--output',default='out')
     ap.add_argument('--core',default='mihomo');ap.add_argument('--workers',type=int,default=24);ap.add_argument('--timeout',type=int,default=4500);ap.add_argument('--max-delay',type=int,default=2000)
     ap.add_argument('--max-nodes',type=int,default=0,help='Trial cap; untested nodes never exported')
+    ap.add_argument('--batch-size',type=int,default=512)
     ap.add_argument('--static-only',action='store_true',help='Do not contact proxies; report only, no subscription')
     args=ap.parse_args();out=pathlib.Path(args.output);out.mkdir(parents=True,exist_ok=True)
+    if not 1<=args.batch_size<=1024:ap.error('batch-size must be 1..1024')
     sources=yaml.safe_load(pathlib.Path(args.sources).read_text())['sources']
     nodes,src,rejected=collect(sources)
     report={'generated_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'sources':src,'total_raw':sum(x['raw'] for x in src.values()),'static_rejected':rejected,'unique':len(nodes),'duplicate':sum(x['duplicate'] for x in src.values()),'mode':'static_only' if args.static_only else 'live','verified':False,'published':0}
@@ -202,10 +228,12 @@ def main():
     if args.max_nodes:candidates=candidates[:args.max_nodes]
     with tempfile.TemporaryDirectory() as d:
         work=pathlib.Path(d)
-        valid,invalid=valid_batches(core,candidates,work)
+        valid=[];invalid=0
+        for i in range(0,len(candidates),args.batch_size):
+            v,bad=valid_batches(core,candidates[i:i+args.batch_size],work);valid.extend(v);invalid+=bad
         report['core_invalid']=invalid;report['tested']=len(valid)
         urls=['https://cp.cloudflare.com/generate_204','https://www.gstatic.com/generate_204','https://cp.cloudflare.com/generate_204']
-        good,stats,failed=check(core,valid,work,args.workers,args.timeout,args.max_delay,urls)
+        good,stats,failed=check_batched(core,valid,work,args.workers,args.timeout,args.max_delay,urls,args.batch_size)
         report.update({'health_failed':failed,'passed':len(good),'delay':stats,'probe_count_required':len(urls),'verified':True})
         if good:
             export_verified(core,good,work,out)

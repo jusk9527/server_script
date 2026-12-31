@@ -11,7 +11,7 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -53,7 +53,7 @@ jobs:
           PY
       - name: Real per-node HTTPS validation (no credentials in logs)
         id: real
-        run: python pipeline.py --core ./bin/mihomo --output out --workers 24
+        run: python pipeline.py --core ./bin/mihomo --output out --workers 24 --batch-size 512
       - name: Publish to authorized private subscription endpoint
         if: steps.real.outcome == 'success' && vars.SUBSCRIPTION_PUBLISH_ENABLED == 'true'
         env:

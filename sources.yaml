@@ -15,6 +15,9 @@ sources:
   - {id: shaoyouvip, url: "https://raw.githubusercontent.com/shaoyouvip/free/main/all.yaml", enabled: true}
   - {id: yy1588133, url: "https://raw.githubusercontent.com/yy1588133/proxy-pool/main/clash.yaml", enabled: true}
   - {id: anaer, url: "https://raw.githubusercontent.com/anaer/Sub/main/clash.yaml", enabled: true}
+  - {id: zhangph7, url: "https://raw.githubusercontent.com/zhangph7/clash-sub/main/clash.yaml", enabled: true}
+  - {id: freenodess, url: "https://raw.githubusercontent.com/freenodess/freenodess/main/nodes/clash.yaml", enabled: true}
+  - {id: abaaba, url: "https://raw.githubusercontent.com/15605875200-spec/abaaba/main/clash.yaml", enabled: true}
 # Discovery registry: pending URL and redistribution review, not automatically enabled.
 candidates:
   - Pawdroid/Free-servers

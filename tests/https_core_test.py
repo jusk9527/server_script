@@ -1,6 +1,6 @@
 """Local controlled HTTPS integration through real Mihomo. No public addresses contacted."""
 import http.server,os,pathlib,select,socket,socketserver,ssl,subprocess,sys,tempfile,threading,time
-from pipeline import check,export_verified
+from pipeline import check,check_batched,export_verified
 import yaml
 class HTTPS204(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
@@ -70,6 +70,10 @@ def run(core):
             assert stats['failure_reasons'].get('SSLCertVerificationError')==1
             assert stats['failure_reasons'].get('unexpected_http_status_or_body')==1
             assert stats['failure_reasons'].get('latency_limit')==1
+            batch_good,batch_stats,batch_failed=check_batched(core,nodes,work,5,2200,750,['https://probe.test/generate_204']*3,batch_size=3)
+            assert [n['name'] for n in batch_good]==['good'] and batch_failed==4
+            assert batch_stats['failure_reasons']==stats['failure_reasons']
+            assert batch_stats['median_ms'] is not None and batch_stats['max_ms']<=750
             out=work/'output';out.mkdir();export_verified(core,passed,work,out)
             for name in ('clash.yaml','provider.yaml'):
                 cfg=yaml.safe_load((out/name).read_text())
