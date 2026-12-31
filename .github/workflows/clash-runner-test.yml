@@ -59,7 +59,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python reference_sync.py prepare --output out/pinned-sources.yaml
-          python pipeline.py --sources out/pinned-sources.yaml --core ./bin/mihomo --output out --workers 64 --timeout 2200 --batch-size 512
+          python pipeline.py --sources out/pinned-sources.yaml --core ./bin/mihomo --output out --workers 64 --timeout 5200 --max-delay 5000 --batch-size 512
       - name: Build and import verified reference subscription
         id: reference
         run: python reference_sync.py generate --registry out/pinned-sources.yaml --output out --core ./bin/mihomo
