@@ -70,7 +70,7 @@ def select_names(nodes,wanted,used):
 def config(providers):
     ids=list(providers)
     return {'mixed-port':7890,'allow-lan':True,'bind-address':'*','lan-allowed-ips':['127.0.0.0/8','10.0.0.0/8','172.16.0.0/12','192.168.0.0/16','::1/128'],'mode':'rule','log-level':'warning','ipv6':False,
-            'proxy-providers':providers,'proxy-groups':[{'name':'自动选择','type':'url-test','use':ids,'url':'https://cp.cloudflare.com/generate_204','interval':300,'timeout':2000,'expected-status':204,'empty-fallback':'REJECT'},
+            'proxy-providers':providers,'proxy-groups':[{'name':'自动选择','type':'url-test','use':ids,'url':'https://cp.cloudflare.com/generate_204','interval':300,'timeout':5000,'expected-status':204,'empty-fallback':'REJECT'},
             {'name':'节点选择','type':'select','proxies':['REJECT','自动选择'],'use':ids}],'rules':['MATCH,节点选择']}
 
 def make_provider(s,selected):
@@ -80,7 +80,7 @@ def make_provider(s,selected):
     spec={'type':'http','url':s['cdn'],'path':'./proxy_providers/'+ident+'-'+s['sha'][:12]+'.yaml','interval':86400,'proxy':'DIRECT','size-limit':LIMIT,
           'filter':'^('+'|'.join(escape_name(name) for name,_ in selected)+')$',
           'override':{'additional-prefix':prefix,'skip-cert-verify':False},
-          'health-check':{'enable':True,'url':'https://cp.cloudflare.com/generate_204','interval':300,'timeout':2000,'lazy':True,'expected-status':204}}
+          'health-check':{'enable':True,'url':'https://cp.cloudflare.com/generate_204','interval':300,'timeout':5000,'lazy':True,'expected-status':204}}
     return spec,{prefix+name for name,_ in selected}
 
 def loaded_providers(core,doc,expected):
