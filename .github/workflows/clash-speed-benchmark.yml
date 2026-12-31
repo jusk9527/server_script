@@ -1,0 +1,69 @@
+name: Clash verifier speed benchmark
+on:
+  push:
+    branches: [clash-speed-benchmark]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install verifier
+        run: |
+          python -m pip install -r requirements.txt
+          mkdir -p bin out
+          curl -fLsS --retry 2 https://github.com/MetaCubeX/mihomo/releases/download/v1.19.36/mihomo-linux-amd64-compatible-v1.19.36.gz -o bin/mihomo.gz
+          echo 'fd5dffb1d8b3a9428fc63b42dc31c7620165cb46a76e0fe313eb1d41ef4d0f69  bin/mihomo.gz' | sha256sum -c -
+          gzip -dc bin/mihomo.gz > bin/mihomo
+          chmod +x bin/mihomo
+      - name: Matched-sample benchmark (no credentials or node identities logged)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python reference_sync.py prepare --output out/pinned-sources.yaml
+          python - <<'PY'
+          import concurrent.futures as cf, json, pathlib, random, tempfile, time, yaml
+          from pipeline import collect, dns_public, valid_batches, check
+          sources=yaml.safe_load(pathlib.Path('out/pinned-sources.yaml').read_text())['sources']
+          nodes,_,_=collect(sources)
+          sample=sorted(nodes,key=lambda n:n['name'])
+          random.Random(9527).shuffle(sample)
+          sample=sample[:768]
+          with cf.ThreadPoolExecutor(max_workers=32) as e:
+              sample=[n for n,ok in zip(sample,e.map(dns_public,sample)) if ok]
+          core=str(pathlib.Path('bin/mihomo').resolve())
+          urls=['https://cp.cloudflare.com/generate_204','https://www.gstatic.com/generate_204','https://cp.cloudflare.com/generate_204']
+          cases=[('baseline_a',24,4500),('timeout_only',24,2200),('concurrency64',64,2200),('concurrency96',96,2200),('baseline_b',24,4500)]
+          results={};sets={}
+          with tempfile.TemporaryDirectory() as d:
+              work=pathlib.Path(d);valid,invalid=valid_batches(core,sample,work)
+              assert len(valid)>0
+              print('Identical valid candidate sample:',len(valid),'core invalid:',invalid,flush=True)
+              for label,workers,timeout in cases:
+                  start=time.monotonic()
+                  passed,stats,failed=check(core,valid,work,workers,timeout,2000,urls)
+                  elapsed=round(time.monotonic()-start,2)
+                  sets[label]={n['name'] for n in passed}
+                  results[label]={'workers':workers,'timeout_ms':timeout,'tested':len(valid),'passed':len(passed),'failed':failed,'seconds':elapsed,**stats}
+                  print(label,json.dumps(results[label]),flush=True)
+          a,b=sets['baseline_a'],sets['baseline_b'];stable=a&b;union=a|b
+          for label,s in sets.items():
+              results[label].update({'stable_baseline_count':len(stable),'stable_baseline_retained':len(s&stable),'baseline_union':len(union),'baseline_union_retained':len(s&union)})
+          result={'sample_count':len(valid),'core_invalid':invalid,'baseline_repeat_overlap':len(stable),'cases':results,'notes':'Same candidates, unchanged exact 204/TLS/3 probes/2s acceptance, network availability may fluctuate.'}
+          pathlib.Path('out/speed-benchmark.json').write_text(json.dumps(result,indent=2))
+          print('BENCHMARK_RESULT',json.dumps(result),flush=True)
+          PY
+          rm -f out/pinned-sources.yaml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anonymous-speed-benchmark
+          path: out/speed-benchmark.json
+          retention-days: 1
