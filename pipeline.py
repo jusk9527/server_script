@@ -177,7 +177,7 @@ def export_verified(core,good,work,out):
     if not good:raise ValueError('empty verified node set')
     names=[n['name'] for n in good]
     if len(names)!=len(set(names)):raise ValueError('duplicate node name')
-    full={'mixed-port':7890,'allow-lan':False,'mode':'rule','log-level':'warning','proxies':good,'proxy-groups':[{'name':'Validated','type':'select','proxies':names}],'rules':['MATCH,Validated']}
+    full={'mixed-port':7890,'allow-lan':True,'bind-address':'*','lan-allowed-ips':['127.0.0.0/8','10.0.0.0/8','172.16.0.0/12','192.168.0.0/16','::1/128'],'mode':'rule','log-level':'warning','proxies':good,'proxy-groups':[{'name':'Validated','type':'select','proxies':names}],'rules':['MATCH,Validated']}
     # Validate the *actual* full subscription, including groups and routing.
     if not validate_config(core,full,work):raise RuntimeError('generated Clash configuration failed core test')
     for name,doc in [('provider.yaml',{'proxies':good}),('clash.yaml',full)]:

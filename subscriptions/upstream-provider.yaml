@@ -2,7 +2,14 @@
 # The client downloads each author's published public subscription and health-checks it.
 # Never use unknown public proxies for sensitive traffic. Use in an isolated test client.
 mixed-port: 7890
-allow-lan: false
+allow-lan: true
+bind-address: "*"
+lan-allowed-ips:
+  - 127.0.0.0/8
+  - 10.0.0.0/8
+  - 172.16.0.0/12
+  - 192.168.0.0/16
+  - "::1/128"
 mode: rule
 log-level: warning
 ipv6: false
