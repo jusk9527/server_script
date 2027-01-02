@@ -1,8 +1,8 @@
 {
-  "strict_verified": 2151,
-  "reference_count": 2078,
-  "provider_count": 10,
+  "strict_verified": 2877,
+  "reference_count": 2776,
+  "provider_count": 13,
   "source_snapshots_match": true,
   "client_provider_names_match": true,
-  "generated_at": "2027-01-01T00:23:44.384908+00:00"
+  "generated_at": "2027-01-02T00:21:01.383764+00:00"
 }
